@@ -1,0 +1,98 @@
++-----------------------------------------------------------------------------------+
+|                            ARCHITECTURE DIAGRAM                                    |
+|                    Modular Components & Relationships                              |
++-----------------------------------------------------------------------------------+
+
+                              ┌─────────────────┐
+                              │     main.py     │  ◄── Entry Point
+                              │  (Orchestrator) │
+                              └─────────────────┘
+                                       │
+                                       ▼
+                              ┌─────────────────┐
+                              │     cli.py      │  ◄── Command Line Interface
+                              │ (ChatbotCLI)    │
+                              └─────────────────┘
+                                       │
+                    ┌──────────────────┼──────────────────┐
+                    │                  │                  │
+                    ▼                  ▼                  ▼
+          ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
+          │   security.py   │ │ logging_utils.py│ │   metrics.py    │
+          │ (InputSecurity, │ │ (Structured-   │ │ (MetricsTracker)│
+          │  OutputSecurity,│ │   Logger)      │ │                 │
+          │   RateLimiter)  │ │                 │ │                 │
+          └─────────────────┘ └─────────────────┘ └─────────────────┘
+                    ▲                  ▲                  ▲
+                    │                  │                  │
+                    └──────────────────┼──────────────────┘
+                                       │
+                              ┌─────────────────┐
+                              │  rag_engine.py  │  ◄── Core Business Logic
+                              │   (RAGEngine)   │
+                              └─────────────────┘
+                                       │
+                                       ▼
+                              ┌─────────────────┐
+                              │   clients.py    │  ◄── External Services
+                              │ (AzureClients)  │
+                              └─────────────────┘
+                                       │
+                    ┌──────────────────┼──────────────────┐
+                    │                  │                  │
+                    ▼                  ▼                  ▼
+          ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
+          │  Azure Search   │ │  Azure OpenAI   │ │  Environment    │
+          │   Service       │ │   Service       │ │   Variables     │
+          └─────────────────┘ └─────────────────┘ └─────────────────┘
+
++-----------------------------------------------------------------------------------+
+|                            DEPENDENCY FLOW                                        |
++-----------------------------------------------------------------------------------+
+
+config.py ──────────────────────────────────────────────────────────────────────────► All modules
+    │
+    ▼
+security.py ◄───────────────────────────────────────────────────────────────────────► cli.py
+    │                                                                                   │
+    ▼                                                                                   ▼
+logging_utils.py ◄──────────────────────────────────────────────────────────────────► rag_engine.py
+    │                                                                                   │
+    ▼                                                                                   ▼
+metrics.py ◄────────────────────────────────────────────────────────────────────────► clients.py
+    │                                                                                   │
+    ▼                                                                                   ▼
+External Services ◄──────────────────────────────────────────────────────────────────► Azure APIs
+
++-----------------------------------------------------------------------------------+
+|                            DATA FLOW                                               |
++-----------------------------------------------------------------------------------+
+
+User Input ──► CLI ──► Security ──► RAG Engine ──► Clients ──► Azure Services
+    ▲           ▲         ▲             ▲             ▲             ▲
+    │           │         │             │             │             │
+    └─ Filtered └─ Logged └─ Monitored └─ Generated └─ Sanitized ─┘
+
++-----------------------------------------------------------------------------------+
+|                            SOLID PRINCIPLES                                        |
++-----------------------------------------------------------------------------------+
+
+SRP (Single Responsibility):
+├── config.py: Configuration only
+├── security.py: Security concerns only
+├── logging_utils.py: Logging only
+├── metrics.py: Metrics only
+├── clients.py: Client management only
+├── rag_engine.py: RAG logic only
+├── cli.py: UI orchestration only
+└── main.py: Application startup only
+
+DIP (Dependency Inversion):
+├── High-level modules don't depend on low-level modules
+├── Both depend on abstractions (interfaces)
+└── Easy to swap implementations (e.g., different loggers, clients)
+
+OCP (Open/Closed):
+├── Modules are open for extension (new features)
+├── Closed for modification (existing code unchanged)
+└── New security rules, metrics, etc. can be added without changing core logic

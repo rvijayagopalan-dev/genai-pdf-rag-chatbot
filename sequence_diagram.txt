@@ -1,0 +1,55 @@
++-----------------------------------------------------------------------------------+
+|                            SEQUENCE DIAGRAM                                       |
+|                    User Query Processing Flow                                     |
++-----------------------------------------------------------------------------------+
+
+User                    CLI                     Security                RAG Engine
+  |                       |                       |                       |
+  |  types question       |                       |                       |
+  |----------------------->|                       |                       |
+  |                       |  ask_question()       |                       |
+  |                       |----------------------->|                       |
+  |                       |                       |  sanitize_input()     |
+  |                       |                       |  check_rate_limit()   |
+  |                       |                       |----------------------->|
+  |                       |                       |  retrieve_chunks()    |
+  |                       |                       |  generate_answer()    |
+  |                       |                       |<-----------------------|
+  |                       |                       |  filter_output()      |
+  |                       |                       |  update_metrics()     |
+  |                       |                       |  log_interaction()    |
+  |                       |<-----------------------|                       |
+  |  receives answer      |                       |                       |
+  |<-----------------------|                       |                       |
+  |                       |                       |                       |
+
++-----------------------------------------------------------------------------------+
+|                            DETAILED FLOW                                          |
++-----------------------------------------------------------------------------------+
+
+1. User inputs question in CLI
+2. CLI.ask_question() called
+3. Security.InputSecurity.sanitize_input() - removes injection attempts
+4. Security.RateLimiter.check_rate_limit() - enforces rate limits
+5. RAGEngine.retrieve_chunks() - searches Azure Search
+6. RAGEngine.generate_answer() - calls Azure OpenAI
+7. Security.OutputSecurity.filter_sensitive_output() - redacts PII
+8. MetricsTracker.update_metrics() - updates performance metrics
+9. StructuredLogger.log() - writes to JSON log file
+10. CLI returns filtered answer to user
+
++-----------------------------------------------------------------------------------+
+|                            ERROR HANDLING                                         |
++-----------------------------------------------------------------------------------+
+
+User                    CLI                     Security                Logger
+  |                       |                       |                       |
+  |  types bad input      |                       |                       |
+  |----------------------->|                       |                       |
+  |                       |  ValueError raised    |                       |
+  |                       |<-----------------------|                       |
+  |                       |  update_metrics()     |                       |
+  |                       |  log_interaction()    |                       |
+  |                       |----------------------->|                       |
+  |  receives error       |                       |                       |
+  |<-----------------------|                       |                       |
